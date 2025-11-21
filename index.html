@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>那什么的酸奶岛捏捏小游戏</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #fff7fb;
+      --card-bg: #ffffff;
+      --accent-mian: #b57bff;
+      --accent-simon: #6ccf9f;
+      --accent-text: #444;
+      --border-radius: 16px;
+      --shadow-soft: 0 4px 12px rgba(0,0,0,0.08);
+      --transition-fast: 0.2s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "PingFang SC", "Microsoft Yahei", sans-serif;
+      background: var(--bg);
+      color: var(--accent-text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 480px;
+      padding: 16px;
+    }
+
+    .game-card {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow-soft);
+      padding: 16px 16px 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.8rem;
+      opacity: 0.8;
+      line-height: 1.4;
+    }
+
+    /* 顶部计数器 */
+    .status-bar {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      padding: 10px 0;
+      margin-bottom: 12px;
+      border-radius: 999px;
+      background: #f8f2ff;
+      font-size: 0.85rem;
+    }
+    .status-label {
+      font-weight: 600;
+    }
+
+    /* 角色选择按钮 */
+    .character-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .char-btn {
+      flex: 1;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: #f0f0f0;
+      transition: var(--transition-fast);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .char-btn.active.mian {
+      background: var(--accent-mian);
+      color: #fff;
+    }
+
+    .char-btn.active.simon {
+      background: var(--accent-simon);
+      color: #fff;
+    }
+
+    .avatar-wrapper {
+      display: inline-block;
+      padding: 10px;
+      background: #fff7ff;
+      border-radius: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .avatar-wrapper:active {
+      transform: scale(0.97);
+    }
+
+    .avatar-wrapper img {
+      max-width: min(280px, 80vw);
+      height: auto;
+      display: block;
+    }
+
+    /* 遮罩弹框 */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .modal {
+      width: min(90vw, 400px);
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+      text-align: left;
+    }
+
+    .modal h2 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 0.85rem;
+      white-space: pre-line;
+      line-height: 1.5;
+    }
+
+    .modal-footer {
+      margin-top: 14px;
+      text-align: right;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: none;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .btn-primary {
+      background: #ff9fc3;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="game-card" aria-live="polite">
+      <header>
+        <h1>那什么的酸奶岛捏捏小游戏</h1>
+        <p>这东西真的会有人玩吗总之做了</p>
+      </header>
+
+      <div class="status-bar">
+        <span>
+          <span class="status-label">角色：</span>
+          <span id="currentCharacterLabel">弥安</span>
+        </span>
+        <span>
+          <span class="status-label">次数：</span>
+          <span id="pinchCount">0</span>
+        </span>
+      </div>
+
+      <!-- 角色切换 -->
+      <div class="character-tabs">
+        <button id="btnMian" class="char-btn active mian" data-character="mian">
+          🍆 弥安
+        </button>
+        <button id="btnSimon" class="char-btn simon" data-character="simon">
+          🐶 西蒙
+        </button>
+      </div>
+
+      <!-- 点击立绘 -->
+      <div class="avatar-wrapper" id="avatarWrapper">
+        <img id="avatarImage" src="images/mian1.png" alt="弥安立绘" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 初始预警 -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal">
+      <h2>⚠️捏捏前的提醒</h2>
+      <p>
+这是一个基于 COC 模组《莫索里哀的圣职者》的简单的同人小游戏，
+纯娱乐向，就是捏捏捏……大家游玩愉快！
+感谢赋师傅提供的立绘素材！
+
+如发现 bug 或有建议，可以在莫kp群联系我 qwq
+      </p>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="startButton">开始捏捏</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 成就弹框 -->
+  <div class="overlay hidden" id="achievementOverlay">
+    <div class="modal">
+      <h2 id="achievementTitle"></h2>
+      <p id="achievementDescription"></p>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="achievementCloseBtn">好耶！</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ---------------- 配置 ---------------- */
+
+const characters = {
+  mian: {
+    label: "弥安",
+    normalImg: "images/mian1.png",
+    squishedImg: "images/mian2.png",
+    achievements: [
+      { count: 100, title: "你真的不去写论文吗？",
+        desc: "也许你是遇到了什么困难？弥安暂时不打算追究你骚扰导师的事情！" },
+      { count: 200, title: "脑袋变得有点蓬松",
+        desc: "看样子他不得不重新扎头发了。" },
+      { count: 500, title: "紫薯雪媚娘制造者",
+        desc: "你在揉面团吗？——弥安露出为难的表情！" },
+      { count: 1000, title: "欺负一只茄子？",
+        desc: "棉咩了一声。不要再捏了！" },
+    ]
+  },
+  simon: {
+    label: "西蒙",
+    normalImg: "images/simon1.png",
+    squishedImg: "images/simon2.png",
+    achievements: [
+      { count: 100, title: "兄弟情深？",
+        desc: "哇塞这个底滴捏一下会叫欸！" },
+      { count: 200, title: "头发被弄乱了！",
+        desc: "西蒙好像有点生闷气，在他跑掉之前多捏几次！" },
+      { count: 500, title: "以抛弃狗狗为耻",
+        desc: "西蒙似乎开始习惯了…理查德你的两个儿子是给。" },
+      { count: 1000, title: "欺负一颗绿豆？",
+        desc: "西蒙把脸贴在你的手上，眼巴巴地看着你。" },
+    ]
+  }
+};
+
+let currentCharacter = "mian";
+const pinchCounts = { mian: 0, simon: 0 };
+const squished = { mian: false, simon: false };
+const unlocked = { mian: new Set(), simon: new Set() };
+
+/* ---------------- DOM ---------------- */
+
+const currentLabel = document.getElementById("currentCharacterLabel");
+const pinchCount = document.getElementById("pinchCount");
+const avatarWrapper = document.getElementById("avatarWrapper");
+const avatarImage = document.getElementById("avatarImage");
+
+const btnMian = document.getElementById("btnMian");
+const btnSimon = document.getElementById("btnSimon");
+
+const startOverlay = document.getElementById("startOverlay");
+const startButton = document.getElementById("startButton");
+
+const achOverlay = document.getElementById("achievementOverlay");
+const achTitle = document.getElementById("achievementTitle");
+const achDesc = document.getElementById("achievementDescription");
+const achClose = document.getElementById("achievementCloseBtn");
+
+/* ---------------- UI 更新 ---------------- */
+
+function updateUI() {
+  const c = currentCharacter;
+  const cfg = characters[c];
+
+  currentLabel.textContent = cfg.label;
+  pinchCount.textContent = pinchCounts[c];
+
+  avatarImage.src = squished[c] ? cfg.squishedImg : cfg.normalImg;
+  avatarImage.alt = cfg.label + "立绘";
+
+  btnMian.classList.toggle("active", c === "mian");
+  btnSimon.classList.toggle("active", c === "simon");
+}
+
+/* ---------------- 成就 ---------------- */
+
+function checkAchievements() {
+  const c = currentCharacter;
+  const cfg = characters[c];
+  const count = pinchCounts[c];
+
+  for (const a of cfg.achievements) {
+    if (count >= a.count && !unlocked[c].has(a.count)) {
+      unlocked[c].add(a.count);
+      achTitle.textContent = `『${a.title}』`;
+      achDesc.textContent = a.desc;
+      achOverlay.classList.remove("hidden");
+      break;
+    }
+  }
+}
+
+/* ---------------- 事件 ---------------- */
+
+btnMian.onclick = () => { currentCharacter = "mian"; updateUI(); };
+btnSimon.onclick = () => { currentCharacter = "simon"; updateUI(); };
+
+avatarWrapper.onclick = () => {
+  const c = currentCharacter;
+  pinchCounts[c] += 1;
+  squished[c] = !squished[c];
+  updateUI();
+  checkAchievements();
+};
+
+startButton.onclick = () => startOverlay.classList.add("hidden");
+
+achClose.onclick = () => achOverlay.classList.add("hidden");
+achOverlay.onclick = (e) => { if (e.target === achOverlay) achOverlay.classList.add("hidden"); };
+
+updateUI();
+</script>
+
+</body>
+</html>
